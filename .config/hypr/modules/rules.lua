@@ -1,4 +1,5 @@
 local M = {}
+local programs = require("modules.programs")
 
 local function layer(namespace, props)
 	props.match = { namespace = namespace }
@@ -70,13 +71,13 @@ function M.setup(opts)
 
 	hl.window_rule({
 		name = "special-kitty",
-		match = { class = "kitty" },
+		match = { class = "^kitty$" },
 		scroll_touchpad = 5,
 	})
 
 	hl.window_rule({
 		name = "special-ghostty",
-		match = { class = "com.mitchellh.ghostty" },
+		match = { class = "^com\\.mitchellh\\.ghostty$" },
 		scroll_touchpad = 2.5,
 	})
 
@@ -90,6 +91,8 @@ function M.setup(opts)
 		},
 		decorate = false,
 		no_shadow = true,
+		no_glow = true,
+		no_wobble = true,
 		no_blur = true,
 		no_anim = true,
 	})
@@ -107,6 +110,8 @@ function M.setup(opts)
 		no_follow_mouse = true,
 		decorate = false,
 		no_shadow = true,
+		no_glow = true,
+		no_wobble = true,
 		no_blur = true,
 	})
 
@@ -132,7 +137,7 @@ function M.setup(opts)
 	workspace("10", steam_workspace)
 
 	for number = 2, 5 do
-		workspace(tostring(number), { on_created_empty = "kitty" })
+		workspace(tostring(number), { on_created_empty = programs.terminal })
 	end
 
 	local steam_game = {

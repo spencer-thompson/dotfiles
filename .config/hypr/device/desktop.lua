@@ -25,7 +25,7 @@ return {
 	workspaces = {
 		{
 			workspace = "name:vertical",
-			monitor = main_monitor,
+			monitor = secondary_monitor,
 			default = true,
 		},
 		{
@@ -44,16 +44,20 @@ return {
 			command = programs.terminal,
 			rules = { workspace = "1 silent" },
 		},
-		[[hyprctl dispatch 'hl.dsp.focus({ monitor = "DP-1" })']],
+		{
+			dispatcher = hl.dsp.focus({ monitor = main_monitor }),
+		},
 	},
 
 	window_rules = {
 		{
-			match = { class = "xdg-desktop-portal-gtk" },
+			name = "desktop-file-chooser",
+			match = { class = "^xdg-desktop-portal-gtk$" },
 			monitor = main_monitor,
 		},
 		{
-			match = { class = "com.gabm.satty" },
+			name = "desktop-screenshots",
+			match = { class = "^com\\.gabm\\.satty$" },
 			monitor = main_monitor,
 		},
 	},

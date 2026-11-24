@@ -3,6 +3,7 @@ local provider
 local active_window
 local event_handlers = {}
 
+---@type any
 _G.hl = {
 	dispatch = function(dispatcher)
 		active_window = dispatcher.window
@@ -245,6 +246,36 @@ close_enough(even_targets[64].box.w, 350, "even mfact stays in its slot")
 
 provider.layout_msg(even_mfact.context, "mfact +0.01")
 even_mfact:recalculate()
-close_enough(even_targets[61].box.w, 360, "even mfact transfers on adjustment")
+close_enough(even_targets[61].box.w, 650 / 3 + 10, "even mfact adjusts smoothly from the focused column's current ratio")
+
+local two_col = new_workspace()
+local two_left = two_col:add(71)
+local two_right = two_col:add(72)
+two_col:set_active(two_right)
+provider.layout_msg(two_col.context, "mfact +0.1")
+two_col:recalculate()
+close_enough(two_left.box.w, 400, "two-column left shrank")
+close_enough(two_right.box.w, 600, "two-column right grew")
+two_col:set_active(two_left)
+provider.layout_msg(two_col.context, "mfact +0.01")
+two_col:recalculate()
+close_enough(two_left.box.w, 410, "widening the narrower column grows it smoothly without flipping")
+close_enough(two_right.box.w, 590, "the other column shrinks symmetrically")
+
+provider.layout_msg(two_col.context, "mfact reset")
+two_col:recalculate()
+close_enough(two_left.box.w, 500, "mfact reset restored left column to equal width")
+close_enough(two_right.box.w, 500, "mfact reset restored right column to equal width")
+
+-- Workspace removal resets stored layout state.
+provider.layout_msg(two_col.context, "mfact +0.1")
+two_col:recalculate()
+event_handlers["workspace.removed"]({ id = two_left.window.workspace.id })
+two_col:remove(two_right)
+two_col:remove(two_left)
+local fresh_a = two_col:add(73)
+local fresh_b = two_col:add(74)
+close_enough(fresh_a.box.w, 500, "reopened workspace resets mfact adjustment")
+close_enough(fresh_b.box.w, 500, "reopened workspace restores equal widths")
 
 print("layout tests passed")

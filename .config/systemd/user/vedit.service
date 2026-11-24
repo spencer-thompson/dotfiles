@@ -2,10 +2,11 @@
 Description=vedit voice dictation
 PartOf=graphical-session.target
 After=graphical-session.target
+ConditionPathExists=%h/.local/bin/vedit
 
 [Service]
 Type=simple
-ExecStart="/home/sthom/projects/vedit/bin/vedit" serve
+ExecStart=%h/.local/bin/vedit serve
 Restart=on-failure
 RestartSec=2
 UMask=0077

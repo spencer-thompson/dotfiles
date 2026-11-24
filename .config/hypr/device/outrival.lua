@@ -4,29 +4,9 @@ local work_external_dp_monitor = "desc:CSF DP"
 local work_external_hdmi_monitor = "desc:CSF HDMI"
 local home_external_monitor = "desc:Samsung Electric Company Odyssey G75F HNTL201148"
 
-local function monitor_is_connected(selector)
-	local description = selector:match("^desc:(.+)$")
-
-	for _, monitor in ipairs(hl.get_monitors()) do
-		if monitor.description == description then
-			return true
-		end
-	end
-
-	return false
-end
-
-local external_monitor
-for _, selector in ipairs({ work_external_dp_monitor, work_external_hdmi_monitor, home_external_monitor }) do
-	if monitor_is_connected(selector) then
-		external_monitor = selector
-		break
-	end
-end
-
-local main_monitor = external_monitor or laptop_monitor
-
-local routed_workspaces = {}
+-- Workspaces 2-10 and Discord follow connected external displays dynamically
+-- via modules.workspace_routing rather than freezing a monitor at config load.
+local routed_workspaces = { "discord" }
 for workspace = 2, 10 do
 	routed_workspaces[#routed_workspaces + 1] = tostring(workspace)
 end
@@ -38,8 +18,8 @@ return {
 			blur = { variant = 0 }, -- Standard Kawase blur.
 		},
 	},
-	main_monitor = main_monitor,
-	secondary_monitor = main_monitor,
+	main_monitor = nil,
+	secondary_monitor = nil,
 	laptop_monitor = laptop_monitor,
 
 	monitors = {

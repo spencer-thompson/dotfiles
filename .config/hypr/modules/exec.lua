@@ -1,25 +1,23 @@
 local M = {}
+local env = require("modules.env")
 
-local session_env = table.concat({
+local session_env_names = {
 	"DISPLAY",
 	"WAYLAND_DISPLAY",
 	"HYPRLAND_INSTANCE_SIGNATURE",
-	"XDG_CURRENT_DESKTOP",
-	"XDG_SESSION_DESKTOP",
-	"XDG_SESSION_TYPE",
-	"XCURSOR_THEME",
-	"XCURSOR_SIZE",
-	"HYPRCURSOR_THEME",
-	"HYPRCURSOR_SIZE",
-	"STARSHIP_CONFIG",
-	"QT_AUTO_SCREEN_SCALE_FACTOR",
-	"QT_WAYLAND_DISABLE_WINDOWDECORATION",
-	"QT_QPA_PLATFORM",
-	"QT_QPA_PLATFORMTHEME",
-	"QT_QPA_PLATFORMTHEME_QT6",
-	"MOZ_ENABLE_WAYLAND",
-	"ELECTRON_OZONE_PLATFORM_HINT",
-}, " ")
+}
+local seen = {}
+for _, name in ipairs(session_env_names) do
+	seen[name] = true
+end
+for _, name in ipairs(env.names or {}) do
+	if not seen[name] then
+		seen[name] = true
+		session_env_names[#session_env_names + 1] = name
+	end
+end
+
+local session_env = table.concat(session_env_names, " ")
 
 M.once = {
 	"noctalia",

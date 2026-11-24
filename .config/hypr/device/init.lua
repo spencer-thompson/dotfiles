@@ -36,6 +36,8 @@ local function apply_startup(commands)
 		for _, item in ipairs(commands) do
 			if type(item) == "string" then
 				hl.exec_cmd(item)
+			elseif item.dispatcher then
+				hl.dispatch(item.dispatcher)
 			else
 				hl.exec_cmd(item.command, item.rules)
 			end

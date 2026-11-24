@@ -56,8 +56,11 @@ if has_nvidia_gpu() then
 	env[#env + 1] = { "NVD_BACKEND", "direct" }
 end
 
+M.names = {}
+
 for _, item in ipairs(env) do
 	hl.env(item[1], item[2])
+	M.names[#M.names + 1] = item[1]
 end
 
 return M

@@ -4,6 +4,7 @@ local event_handlers = {}
 local moves = {}
 local timers = {}
 
+---@type any
 _G.hl = {
 	dispatch = function(dispatcher)
 		moves[#moves + 1] = dispatcher
@@ -93,5 +94,12 @@ event_handlers["workspace.created"]({ name = "1", monitor = laptop })
 run_next_timer()
 assert(#moves == 4, "moved a managed workspace when both external monitors were present")
 assert(moves[4].monitor == work_external, "respected configured external-monitor priority")
+
+local disabled_work = { name = "HDMI-A-1", description = "Work", enabled = false }
+monitors = { laptop, home_external, disabled_work }
+event_handlers["workspace.created"]({ name = "2", monitor = laptop })
+run_next_timer()
+assert(#moves == 5, "skipped a disabled preferred monitor")
+assert(moves[5].monitor == home_external, "fell back to the next enabled preferred monitor")
 
 print("workspace routing tests passed")

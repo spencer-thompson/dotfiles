@@ -2,6 +2,7 @@ local binds = {}
 local config_updates = {}
 local event_handlers = {}
 local executed_commands = {}
+local notifications = {}
 local angle_updates = {}
 local monitors = {}
 local dispatched = {}
@@ -46,6 +47,7 @@ local function apply_config(spec)
 	end
 end
 
+---@type any
 _G.hl = {
 	animation = function(spec)
 		if spec.leaf == "borderangle" or spec.leaf == "glowangle" then
@@ -97,6 +99,7 @@ _G.hl = {
 		return monitors
 	end,
 	get_windows = function(filters)
+		assert(active_window, "expected an active window")
 		assert(filters.floating == not active_window.floating, "queried only the opposite focus layer")
 		assert(filters.mapped == true, "queried only mapped windows")
 		assert(filters.workspace == active_window.workspace, "queried the active workspace")
@@ -105,6 +108,11 @@ _G.hl = {
 	on = function(event, callback)
 		event_handlers[event] = callback
 	end,
+	notification = {
+		create = function(opts)
+			notifications[#notifications + 1] = opts
+		end,
+	},
 }
 
 local looks = require("modules.looks")
@@ -269,6 +277,51 @@ assert(
 	"reconciled saved DND after reload"
 )
 
+-- Reloading while workspace 10 is occupied should only sync DND once.
+monitors = { { active_workspace = { name = "10", windows = 1 } } }
+local commands_before_reload = #executed_commands
+event_handlers["config.reloaded"]()
+assert(
+	#executed_commands == commands_before_reload + 1,
+	"avoided spawning game-dnd.sh twice on reload while workspace 10 is active"
+)
+monitors = { { active_workspace = { name = "2", windows = 1 } } }
+event_handlers["workspace.active"]()
+
+-- Float and center respects rotated monitor dimensions and enforces a usable minimum width.
+local float_center = assert(binds["SUPER + C"], "registered float and center bind").action
+dispatched = {}
+active_window = {
+	floating = false,
+	monitor = { width = 1920, height = 1080, scale = 1, transform = 1 },
+}
+float_center()
+assert(dispatched[2].kind == "resize", "resized a newly floated window")
+assert(
+	dispatched[2].spec.x == 960 and dispatched[2].spec.y == math.floor(1920 * 0.8),
+	"swapped monitor dimensions for 90-degree rotated displays and applied minimum width"
+)
+
+dispatched = {}
+active_window = {
+	floating = false,
+	monitor = { width = 5120, height = 2160, scale = 1, transform = 0 },
+}
+float_center()
+assert(
+	dispatched[2].spec.x == math.floor(5120 * 0.3) and dispatched[2].spec.y == math.floor(2160 * 0.8),
+	"kept proportional 30% width on wide monitors"
+)
+
+assert(
+	binds["SUPER + backslash"] and binds["SUPER + backslash"].action.spec == "mfact reset",
+	"registered layout column width reset bind"
+)
+assert(
+	binds["CTRL + SUPER + Tab"] and binds["CTRL + SUPER + Tab"].action.spec == "rollprev",
+	"registered rollprev keyboard bind"
+)
+
 -- Light mode preserves ordinary effects and remains subordinate to game mode.
 monitors = { { active_workspace = { name = "2", windows = 1 } } }
 event_handlers["workspace.active"]()
@@ -278,6 +331,7 @@ if not looks.light_effects_enabled() then
 end
 config_values["decoration.blur.enabled"] = true
 local commands_before = #executed_commands
+local notifications_before = #notifications
 for _, enabled in ipairs({ false, true }) do
 	light_toggle()
 	assert(looks.light_effects_enabled() == enabled, "toggled light effects")
@@ -288,15 +342,22 @@ for _, enabled in ipairs({ false, true }) do
 	assert(config_values["decoration.wobble.enabled"] == not enabled, "toggled wobble")
 	assert(angle_updates[#angle_updates].enabled == not enabled, "toggled angle loops")
 end
+assert(#notifications == notifications_before + 2, "notified on each light-effects toggle")
 assert(#executed_commands == commands_before, "light mode left DND alone")
 
 toggle()
+assert(notifications[#notifications].text == "Performance mode enabled", "notified on performance mode enable")
 light_toggle()
+assert(
+	notifications[#notifications].text:find("after game mode", 1, true),
+	"indicated queued light-effects change during game mode"
+)
 assert(config_values["decoration.wobble.enabled"] == false, "game mode overrode the light toggle")
 assert(angle_updates[#angle_updates].enabled == false, "game mode kept angle loops disabled")
 assert(config_values["animations.enabled"] == false, "game mode kept animations disabled")
 assert(config_values["decoration.blur.enabled"] == false, "game mode kept blur disabled")
 toggle()
+assert(notifications[#notifications].text == "Performance mode disabled", "notified on performance mode disable")
 assert(config_values["decoration.wobble.enabled"] == true, "restored the changed light-mode preference")
 assert(angle_updates[#angle_updates].enabled == true, "restored angle loops after game mode")
 assert(config_values["decoration.blur.enabled"] == true, "restored blur after game mode")

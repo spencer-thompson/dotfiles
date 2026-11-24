@@ -2,6 +2,7 @@ local layer_rules = {}
 local window_rules = {}
 local workspace_rules = {}
 
+---@type any
 _G.hl = {
 	layer_rule = function(spec)
 		layer_rules[#layer_rules + 1] = spec
@@ -89,5 +90,15 @@ assert(#quickshell == 1, "registered one Quickshell window rule")
 assert(quickshell[1].center and quickshell[1].float, "centered floating Quickshell settings")
 assert(quickshell[1].size[1] == nwg_look[1].size[1] and quickshell[1].size[2] == nwg_look[1].size[2], "shared settings size")
 
+local chatgpt_comment = matching(window_rules, "name", "chatgpt-browser-comment")
+assert(#chatgpt_comment == 1 and chatgpt_comment[1].no_glow and chatgpt_comment[1].no_wobble, "suppressed glow and wobble on ChatGPT comment overlay")
+
+local codex_pet = matching(window_rules, "name", "codex-pet-overlay")
+assert(#codex_pet == 1 and codex_pet[1].no_glow and codex_pet[1].no_wobble, "suppressed glow and wobble on Codex overlay")
+
+local kitty_rule = matching(window_rules, "name", "special-kitty")
+local ghostty_rule = matching(window_rules, "name", "special-ghostty")
+assert(#kitty_rule == 1 and kitty_rule[1].match.class == "^kitty$", "anchored kitty class regex")
+assert(#ghostty_rule == 1 and ghostty_rule[1].match.class == "^com\\.mitchellh\\.ghostty$", "anchored and escaped ghostty class regex")
 
 print("rule tests passed")

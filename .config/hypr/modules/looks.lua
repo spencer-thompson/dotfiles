@@ -29,6 +29,13 @@ end
 function M.toggle_light_effects()
 	light_mode = not light_mode
 	apply_effects()
+	local text
+	if performance_mode then
+		text = light_mode and "Light effects queued (after game mode)" or "Full effects queued (after game mode)"
+	else
+		text = light_mode and "Light effects enabled" or "Full effects enabled"
+	end
+	hl.notification.create({ text = text, timeout = 2000, icon = "info" })
 end
 
 function M.set_performance_mode(enabled)
@@ -83,7 +90,7 @@ hl.animation({ leaf = "windowsMove", enabled = true, speed = 3, bezier = "defaul
 hl.animation({ leaf = "layers", enabled = true, speed = 2, spring = "rubber", style = "fade" })
 -- hl.animation({ leaf = "border", enabled = true, speed = 1, bezier = "linear" })
 hl.animation({ leaf = "border", enabled = true, speed = 1, bezier = "default" })
-M.set_angle_loops_enabled(true)
+-- Angle loops and wobble are configured by M.setup(device).
 -- hl.animation({ leaf = "fade", enabled = true, speed = 6, bezier = "default" })
 hl.animation({ leaf = "fadeGlow", enabled = true, speed = 4, bezier = "default" })
 hl.animation({ leaf = "workspaces", enabled = true, speed = 3, bezier = "default", style = "slide" })

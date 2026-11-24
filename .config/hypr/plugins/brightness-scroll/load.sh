@@ -17,6 +17,7 @@ readonly build_dir="${cache_base}/${abi_hash}"
 readonly output_file="${build_dir}/brightness-scroll.so"
 
 notify_failure() {
+	logger -t brightness-scroll "Could not build or load the Hyprland input plugin (see ${build_dir}/build.log)." || true
 	notify-send -a Hyprland -u critical "Brightness scroll failed" "Could not build or load the Hyprland input plugin." || true
 }
 trap notify_failure ERR
@@ -58,7 +59,7 @@ if [[ ! -f "${output_file}" || "${loader_file}" -nt "${output_file}" || "${sourc
 		-Wno-unused-parameter \
 		"${hyprland_cflags[@]}" \
 		"${source_file}" \
-		-o "${next_output}"
+		-o "${next_output}" 2>"${build_dir}/build.log"
 
 	if [[ "${plugin_loaded}" == true && "${build_only}" == false ]]; then
 		hyprctl plugin unload "${output_file}"

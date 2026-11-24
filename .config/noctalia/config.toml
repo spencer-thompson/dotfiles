@@ -403,7 +403,6 @@ scale = 1.5000000149011612
 audio-switcher_open_near_click = false
 
 [plugin_settings."noctalia/wallhaven"]
-api_key = "lCjrZb6GV0ENHexkuzrQIL8tAZqZBDIb"
 browser_placement = "floating"
 browser_position = "center"
 
@@ -574,3 +573,8 @@ type = "sthom/sky-hyprland:activity"
 [theme.templates.user.tp]
 input_path = "$XDG_DATA_HOME/tp/noctalia.toml"
 output_path = "$XDG_CONFIG_HOME/tp/noctalia.toml"
+
+# Live colors for the ai agent workspace.
+[theme.templates.user.ai]
+input_path = "$XDG_DATA_HOME/ai/noctalia.toml"
+output_path = "$XDG_CONFIG_HOME/ai/noctalia.toml"

@@ -47,9 +47,14 @@ local function float_and_center()
 
 		local monitor = window.monitor
 		if monitor then
+			local rotated = type(monitor.transform) == "number" and (monitor.transform % 2 == 1)
+			local logical_width = (rotated and monitor.height or monitor.width) / monitor.scale
+			local logical_height = (rotated and monitor.width or monitor.height) / monitor.scale
+			local target_width = math.min(math.floor(logical_width * 0.9), math.max(960, math.floor(logical_width * 0.3)))
+			local target_height = math.floor(logical_height * 0.8)
 			hl.dispatch(hl.dsp.window.resize({
-				x = math.floor(monitor.width * 0.3 / monitor.scale),
-				y = math.floor(monitor.height * 0.8 / monitor.scale),
+				x = target_width,
+				y = target_height,
 				window = window,
 			}))
 		end
@@ -217,7 +222,7 @@ local function enable_performance_mode(source)
 		},
 	})
 	looks.set_performance_mode(true)
-	-- hl.exec_cmd([[notify-send -a Hyprland -i noctalia-glyph:bolt-filled -t 2000 "Performance mode enabled"]])
+	hl.notification.create({ text = "Performance mode enabled", timeout = 2000, icon = "ok" })
 	sync_game_dnd()
 end
 
@@ -230,9 +235,11 @@ local function disable_performance_mode()
 	performance_snapshot = nil
 	performance_mode_source = nil
 
-	hl.config(snapshot)
+	if snapshot then
+		hl.config(snapshot)
+	end
 	looks.set_performance_mode(false)
-	-- hl.exec_cmd([[notify-send -a Hyprland -i noctalia-glyph:bolt-off -t 2000 "Performance mode disabled"]])
+	hl.notification.create({ text = "Performance mode disabled", timeout = 2000, icon = "info" })
 	sync_game_dnd()
 end
 
@@ -254,14 +261,18 @@ local function sync_game_workspace_performance_mode()
 
 		if performance_mode_source == "automatic" then
 			disable_performance_mode()
+			return true
 		end
 
-		return
+		return false
 	end
 
 	if not automatic_performance_mode_suppressed and not performance_mode_source then
 		enable_performance_mode("automatic")
+		return true
 	end
+
+	return false
 end
 
 local function toggle_performance_mode()
@@ -286,9 +297,11 @@ for _, event in ipairs({
 end
 
 hl.on("config.reloaded", function()
-	sync_game_workspace_performance_mode()
+	local synced_dnd = sync_game_workspace_performance_mode()
 	-- A reload can end manual mode; restore its saved DND preference too.
-	sync_game_dnd()
+	if not synced_dnd then
+		sync_game_dnd()
+	end
 end)
 
 -- Hyprland utility binds
@@ -344,7 +357,7 @@ bind(mod .. " + A", exec(os.getenv("HOME") .. "/.local/bin/vedit toggle"), "Togg
 bind(mod .. " + SHIFT + A", exec(os.getenv("HOME") .. "/.local/bin/vedit cancel"), "Cancel dictation")
 
 -- Flexible bind
-bind(mod .. " + Z", exec("/home/sthom/projects/my-resume/scripts/quick_paste"), "Quick paste")
+bind(mod .. " + Z", exec(os.getenv("HOME") .. "/projects/my-resume/scripts/quick_paste"), "Quick paste")
 
 -- Mouse media keys
 bind(mod .. " + mouse:274", exec("playerctl play-pause"), "Play/pause")
@@ -429,9 +442,11 @@ bind(
 
 -- Equal-column layout controls
 bind(mod .. " + Tab", cycle_floating_or_roll, "Cycle floating or roll right")
+bind("CTRL + " .. mod .. " + Tab", hl.dsp.layout("rollprev"), "Roll layout left")
 bind("SHIFT + " .. mod .. " + Tab", focus_nearest_opposite_window, "Toggle focus layer")
 bind(mod .. " + bracketleft", hl.dsp.layout("mfact -0.01"), "Narrow layout column", { repeating = true })
 bind(mod .. " + bracketright", hl.dsp.layout("mfact +0.01"), "Widen layout column", { repeating = true })
+bind(mod .. " + backslash", hl.dsp.layout("mfact reset"), "Reset layout column widths")
 bind("SHIFT + " .. mod .. " + h", swap_or_snap("left"), "Move window left")
 bind("SHIFT + " .. mod .. " + j", swap_or_snap("down"), "Move window down")
 bind("SHIFT + " .. mod .. " + k", swap_or_snap("up"), "Move window up")

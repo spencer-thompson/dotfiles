@@ -1,17 +1,5 @@
 local M = {}
-
-local function selector_matches_monitor(selector, monitor)
-	if type(selector) ~= "string" or selector == "" then
-		return false
-	end
-
-	local description = selector:match("^desc:(.+)$")
-	if description then
-		return monitor.description == description or monitor.description:sub(1, #description) == description
-	end
-
-	return monitor.name == selector
-end
+local monitors_util = require("modules.monitors")
 
 function M.setup(device)
 	local routing = device.workspace_routing
@@ -33,7 +21,7 @@ function M.setup(device)
 
 		for _, selector in ipairs(routing.monitors or {}) do
 			for _, monitor in ipairs(monitors) do
-				if selector_matches_monitor(selector, monitor) then
+				if monitors_util.is_enabled(monitor) and monitors_util.matches(selector, monitor) then
 					return monitor
 				end
 			end

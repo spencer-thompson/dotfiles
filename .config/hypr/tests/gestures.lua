@@ -10,6 +10,7 @@ package.loaded["modules.layouts"] = {
 	end,
 }
 
+---@type any
 _G.hl = {
 	dispatch = function(dispatcher)
 		dispatches[#dispatches + 1] = dispatcher
@@ -190,17 +191,24 @@ assert(dispatches[4].spec.x == 100 and dispatches[4].spec.y == 200, "restored th
 
 begin_resize(twist_pinch)
 update_resize(twist_pinch, 1.2, 20, -10, 0.5)
-assert_geometry(1000, 750, 28, 111, "amplified pinch inside rotation dead zone")
+assert_geometry(1005, 754, 26, 109, "amplified pinch inside rotation dead zone")
 
 update_resize(twist_pinch, 1.4, -5, 30, 10.5)
-assert_geometry(1440, 720, -199, 168, "clockwise twist widened and shortened", 2)
+assert_geometry(1462, 731, -210, 163, "clockwise twist widened and shortened", 2)
 
 update_resize(twist_pinch, 1.4, 0, 0, -22)
-assert_geometry(960, 1080, 41, -12, "counterclockwise twist narrowed and lengthened", 4)
+assert_geometry(975, 1096, 34, -20, "counterclockwise twist narrowed and lengthened", 4)
 
 twist_pinch.action.finish({ cancelled = true })
 assert(dispatches[7].spec.x == 800 and dispatches[7].spec.y == 600, "restored twist pinch size after cancellation")
 assert(dispatches[8].spec.x == 100 and dispatches[8].spec.y == 200, "restored twist pinch position after cancellation")
+
+begin_resize(twist_pinch)
+update_resize(twist_pinch, 0.5, 0, 0, 0)
+assert_geometry(336, 252, 332, 374, "multiplicative pinch-in shrinks smoothly")
+update_resize(twist_pinch, 0.2, 0, 0, 0)
+assert_geometry(200, 150, 400, 425, "strong pinch-in clamps cleanly at minimum scale", 2)
+twist_pinch.action.finish({ cancelled = false })
 
 active_window.floating = false
 reset_effects()

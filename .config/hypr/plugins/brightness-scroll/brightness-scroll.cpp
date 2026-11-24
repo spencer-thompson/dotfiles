@@ -16,9 +16,11 @@
 #include <memory>
 #include <mutex>
 #include <spawn.h>
+#include <string>
 #include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
+#include <utility>
 
 extern char** environ;
 
@@ -60,14 +62,15 @@ class CBrightnessWorker {
     }
 
   private:
-    static void changeBrightness(const int direction) {
-        const auto action = direction > 0 ? "brightness-up" : "brightness-down";
+    static void changeBrightness(const int delta) {
+        const auto action = delta > 0 ? "brightness-up" : "brightness-down";
+        std::string stepArg = std::to_string(std::abs(delta)) + "%";
         std::array<char*, 6> args = {
             const_cast<char*>("noctalia"),
             const_cast<char*>("msg"),
             const_cast<char*>(action),
             const_cast<char*>("all"),
-            const_cast<char*>("1%"),
+            stepArg.data(),
             nullptr,
         };
 
@@ -98,23 +101,30 @@ class CBrightnessWorker {
         auto nextUpdate = std::chrono::steady_clock::now();
 
         while (true) {
-            int direction = 0;
             {
                 std::unique_lock lock(m_mutex);
                 m_wakeup.wait(lock, [this] { return m_stopping || m_pendingSteps != 0; });
 
                 if (m_stopping)
                     return;
-
-                direction = m_pendingSteps > 0 ? 1 : -1;
-                m_pendingSteps -= direction;
             }
 
             if (const auto now = std::chrono::steady_clock::now(); now < nextUpdate)
                 std::this_thread::sleep_until(nextUpdate);
 
+            int delta = 0;
+            {
+                const std::lock_guard lock(m_mutex);
+                if (m_stopping)
+                    return;
+                delta = std::exchange(m_pendingSteps, 0);
+            }
+
+            if (delta == 0)
+                continue;
+
             nextUpdate = std::chrono::steady_clock::now() + MIN_UPDATE_INTERVAL;
-            changeBrightness(direction);
+            changeBrightness(delta);
         }
     }
 
@@ -137,7 +147,7 @@ void resetScroll() {
 
 void onAxis(const IPointer::SAxisEvent event, Event::SCallbackInfo& info) {
     const bool isFingerScroll = event.source == WL_POINTER_AXIS_SOURCE_FINGER;
-    const bool superHeld = g_pInputManager && (g_pInputManager->getModsFromAllKBs() & HL_MODIFIER_META) != 0;
+    const bool superHeld = g_pInputManager && static_cast<bool>(g_pInputManager->getModsFromAllKBs() & Input::HL_MODIFIER_META);
 
     if (!isFingerScroll || !superHeld) {
         resetScroll();

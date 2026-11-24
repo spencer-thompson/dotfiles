@@ -82,6 +82,10 @@ labels so Hyprland can expose readable descriptions.
 `modules/lid.lua`
 : Owns lid and clamshell behavior on profiles that define `laptop_monitor`.
 
+`modules/monitors.lua`
+: Shared monitor selector matching (`desc:` prefix or output name) and enabled-state checks used by lid handling and
+  workspace routing.
+
 `modules/workspace_routing.lua`
 : Routes profile-managed workspaces to the first connected preferred monitor when monitors appear, disappear, or the
   config reloads, and when those workspaces are created later. Workspaces not listed by the profile keep their workspace
@@ -107,9 +111,13 @@ in the side columns while the third column remains full-height.
 - The second tiled window opens to the right of the first. Through five windows, later windows open immediately left of
   a focused window in the left half and immediately right in the right half.
 - Overflow uses the shorter column on the focused side and stacks below. A centered focus breaks left.
-- `SUPER + Tab` and `SUPER + SHIFT + Tab` rotate occupants while keeping focus in the same physical slot.
+- `SUPER + Tab` cycles floating windows when a floating window is focused, or rolls tiled occupants right while keeping
+  focus in the same physical slot. `CTRL + SUPER + Tab` rolls tiled occupants left, and `SUPER + SHIFT + Tab` switches
+  focus to the nearest visible window on the opposite (tiled vs floating) layer. Three-finger swipe left/right also
+  rolls occupants in both directions.
 - `mfact` adjusts the center column when one exists; with an even number of columns, it adjusts the focused window's
-  column.
+  column smoothly from its current width ratio. `SUPER + Backslash` (`mfact reset`) snaps all columns back to equal
+  widths.
 
 ## Window Behavior and Desktop Theme
 
@@ -172,7 +180,7 @@ Turning DND off yourself during a game is respected. The snapshot lives in the c
 
 - `Super+M`: show/hide Spotify in its own floating scratchpad. The first use launches `spotify-launcher` if the
   workspace is empty. Hiding it keeps Spotify running.
-- `Super+Space` (or `Ctrl+Space`): show/hide the general scratchpad.
+- `Super+Escape`: show/hide the general scratchpad (`Super+Shift+Escape` moves the focused window to it).
 - `Ctrl+Super+wheel up/down`: zoom the desktop in/out in 10% steps, between 1x and 3x.
   Scrolling back down to 1x restores the normal view; no separate reset key is needed.
 
@@ -323,12 +331,13 @@ local laptop_monitor = "desc:Samsung Display Corp. 0x4165"
 The current `outrival` profile uses real `desc:` selectors for its laptop panel and external displays. Other device
 profiles may still use port names until their monitor descriptions are captured while connected.
 
-For its main monitor, `outrival` selects the connected external display in this order: work DisplayPort, work HDMI, home
-display, then the laptop panel as a fallback. Its workspace placement deliberately follows the lid and monitor state:
+On `outrival`, dynamic display placement is driven by `workspace_routing` (preferring work DisplayPort, then work HDMI,
+then the home display, falling back to the laptop panel) rather than freezing `main_monitor` at config load time. Its
+workspace placement deliberately follows the lid and monitor state:
 
 - Without an external display, all workspaces stay on the laptop panel.
-- With an external display and the lid open, workspace 1 stays on the laptop panel while workspaces 2 through 10 route
-  to the preferred external display.
+- With an external display and the lid open, workspace 1 stays on the laptop panel while workspaces 2 through 10 (and
+  `discord`) route to the preferred external display.
 - Closing the lid with an external display disables the laptop panel, so workspace 1 migrates to the external display
   and all workspaces are external.
 - Reopening the lid restores the laptop panel and workspace 1; workspaces 2 through 10 remain external.
@@ -374,14 +383,16 @@ Useful checks after editing:
 
 ```sh
 lua tests/binds.lua
+lua tests/binds.lua light
 lua tests/exec.lua
 lua tests/gestures.lua
 lua tests/layouts.lua
 lua tests/lid.lua
 lua tests/rules.lua
 lua tests/workspace_routing.lua
+python3 tests/game-dnd.py
 luac -p hyprland.lua modules/*.lua device/*.lua
-lua-language-server --check=. --checklevel=Error --check_format=pretty --logpath=/tmp/hypr-lua-language-server
+lua-language-server --check=. --checklevel=Warning --check_format=pretty --logpath=/tmp/hypr-lua-language-server
 bash plugins/brightness-scroll/load.sh --build-only
 hyprctl reload
 hyprctl configerrors

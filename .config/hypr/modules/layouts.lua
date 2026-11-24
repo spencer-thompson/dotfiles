@@ -19,7 +19,7 @@ local function window_id(window)
 end
 
 local function target_id(target)
-	return window_id(target.window) or "target:" .. tostring(target.index)
+	return window_id(target.window) or ("target:" .. tostring(target.index))
 end
 
 local function workspace_key(ctx)
@@ -232,13 +232,14 @@ end
 local function insert_target(state, id, pending, ctx, targets_by_id)
 	local columns = state.columns
 	local target_count = #flatten_ids(columns)
-	local anchor_column, anchor_row = find_slot(columns, pending and pending.anchor_id)
+	local anchor_id = pending and pending.anchor_id
 
 	if target_count < MAX_COLUMNS then
+		local anchor_column = find_slot(columns, anchor_id)
 		local column_index = #columns + 1
 
 		if anchor_column then
-			local anchor = targets_by_id[pending.anchor_id]
+			local anchor = targets_by_id[anchor_id]
 			local insert_before_anchor =
 				target_count > 1 and anchor and target_center_x(anchor) <= ctx.area.x + ctx.area.w / 2
 
@@ -254,6 +255,7 @@ local function insert_target(state, id, pending, ctx, targets_by_id)
 	state.columns = normalize_columns(columns)
 	columns = state.columns
 
+	local anchor_column, anchor_row = find_slot(columns, anchor_id)
 	if anchor_column then
 		local candidates
 
@@ -268,7 +270,8 @@ local function insert_target(state, id, pending, ctx, targets_by_id)
 		local column_index = shortest_column(columns, candidates)
 
 		if column_index == anchor_column then
-			table.insert(columns[column_index], anchor_row + 1, id)
+			local insert_row = math.min((anchor_row or #columns[column_index]) + 1, #columns[column_index] + 1)
+			table.insert(columns[column_index], insert_row, id)
 		else
 			table.insert(columns[column_index], id)
 		end
@@ -488,7 +491,7 @@ hl.on("window.open_early", function(window)
 	local id = window_id(window)
 	local focused = hl.get_active_window()
 
-	if not id or not same_workspace(window, focused) then
+	if not id or not focused or not same_workspace(window, focused) then
 		return
 	end
 
@@ -503,8 +506,34 @@ hl.on("window.open_early", function(window)
 	end
 end)
 
+hl.on("window.destroy", function(window)
+	local id = window_id(window)
+	if id then
+		pending_insertions[id] = nil
+	end
+end)
+
+hl.on("window.update_state", function(window, changes)
+	if changes and changes.float == true then
+		local id = window_id(window)
+		if id then
+			pending_insertions[id] = nil
+		end
+	end
+end)
+
+hl.on("workspace.removed", function(workspace)
+	if workspace and workspace.id then
+		workspace_states[tostring(workspace.id)] = nil
+	end
+end)
+
 hl.layout.register("equal_columns", {
 	recalculate = function(ctx)
+		if #ctx.targets == 0 then
+			return
+		end
+
 		local state, targets_by_id = sync_targets(ctx)
 
 		if #state.columns == 0 then
@@ -531,6 +560,12 @@ hl.layout.register("equal_columns", {
 			return true
 		end
 
+		if command == "reset" or (command == "mfact" and argument == "reset") then
+			state.mfact_adjustment = 0
+			state.mfact_column = nil
+			return true
+		end
+
 		if command == "mfact" then
 			local delta = tonumber(argument)
 			local column_count = #state.columns
@@ -543,22 +578,22 @@ hl.layout.register("equal_columns", {
 				return true
 			end
 
+			local target_column
 			if column_count % 2 == 1 then
-				state.mfact_column = (column_count + 1) / 2
+				target_column = (column_count + 1) / 2
 			else
-				local focused_column = find_slot(state.columns, window_id(hl.get_active_window()))
+				target_column = find_slot(state.columns, window_id(hl.get_active_window()))
 
-				if not focused_column then
+				if not target_column then
 					return true
 				end
-
-				state.mfact_column = focused_column
 			end
 
 			local base_ratio = 1 / column_count
 			local maximum_ratio = 1 - (column_count - 1) * MIN_COLUMN_RATIO
-			local current_ratio = clamp(base_ratio + state.mfact_adjustment, MIN_COLUMN_RATIO, maximum_ratio)
+			local current_ratio = column_ratios(state)[target_column] or base_ratio
 
+			state.mfact_column = target_column
 			state.mfact_adjustment = clamp(current_ratio + delta, MIN_COLUMN_RATIO, maximum_ratio) - base_ratio
 
 			return true

@@ -220,7 +220,7 @@ local function update_twist_resize(event)
 	resize_state.center_delta_x = resize_state.center_delta_x + event.delta.x * MOVE_SENSITIVITY
 	resize_state.center_delta_y = resize_state.center_delta_y + event.delta.y * MOVE_SENSITIVITY
 	resize_state.rotation = resize_state.rotation + (type(event.rotation) == "number" and event.rotation or 0)
-	local scale = 1 + (event.scale - 1) * PINCH_SCALE_SENSITIVITY
+	local scale = event.scale > 0 and (event.scale ^ PINCH_SCALE_SENSITIVITY) or MIN_RESIZE_SCALE
 
 	local effective_rotation = 0
 	if resize_state.rotation > TWIST_DEADZONE_DEGREES then

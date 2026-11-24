@@ -1,10 +1,14 @@
 local monitors = {}
 local applied_monitor_rules = {}
 local timers = {}
+local event_handlers = {}
+local notifications = {}
+local executed_commands = {}
 local lid_state = "open"
 
 local original_io_open = io.open
 
+---@diagnostic disable-next-line: duplicate-set-field
 io.open = function(path, mode)
 	if path == "/proc/acpi/button/lid/LID/state" then
 		return {
@@ -22,6 +26,7 @@ io.open = function(path, mode)
 	return original_io_open(path, mode)
 end
 
+---@type any
 _G.hl = {
 	bind = function() end,
 	dispatch = function() end,
@@ -30,7 +35,9 @@ _G.hl = {
 			return spec
 		end,
 	},
-	exec_cmd = function() end,
+	exec_cmd = function(cmd)
+		executed_commands[#executed_commands + 1] = cmd
+	end,
 	get_monitors = function()
 		return monitors
 	end,
@@ -38,9 +45,13 @@ _G.hl = {
 		applied_monitor_rules[#applied_monitor_rules + 1] = rule
 	end,
 	notification = {
-		create = function() end,
+		create = function(opts)
+			notifications[#notifications + 1] = opts
+		end,
 	},
-	on = function() end,
+	on = function(event, callback)
+		event_handlers[event] = callback
+	end,
 	timer = function(callback, opts)
 		timers[#timers + 1] = { callback = callback, opts = opts }
 	end,
@@ -89,19 +100,61 @@ effective_rules = lid.effective_monitor_rules(profile)
 assert(effective_rules[1].disabled == nil, "left the laptop enabled until closed-lid suspension without an external")
 
 monitors = { laptop, external }
+notifications = {}
+executed_commands = {}
 lid.setup(profile)
+assert(executed_commands[1]:find("flock -n", 1, true), "used non-blocking flock for the lid inhibitor")
 assert(#timers == 1, "scheduled closed-lid reconciliation")
+assert(timers[1].opts.timeout == 250, "used short reconciliation delay on config reload")
 timers[1].callback()
 assert(#applied_monitor_rules == 0, "did not disable an already-disabled laptop panel again")
+assert(#notifications == 0, "avoided notification spam when reloading already in clamshell mode")
 
 laptop.enabled = true
 timers = {}
+notifications = {}
 lid.setup(profile)
 assert(#timers == 1, "scheduled closed-lid reconciliation for an enabled laptop panel")
 timers[1].callback()
 assert(#applied_monitor_rules == 1, "disabled an enabled laptop panel")
 assert(applied_monitor_rules[1].output == laptop_monitor, "disabled the configured laptop panel")
 assert(applied_monitor_rules[1].disabled == true, "applied the disabled monitor rule")
+assert(#notifications == 1, "notified when entering clamshell mode")
+
+-- Boot with empty monitor list uses longer grace period and reconciles on monitor.added.
+monitors = {}
+timers = {}
+applied_monitor_rules = {}
+notifications = {}
+lid.setup(profile)
+assert(#timers == 1 and timers[1].opts.timeout == 2000, "gave DRM enumeration time before suspending on closed-lid boot")
+laptop.enabled = true
+monitors = { laptop, external }
+event_handlers["monitor.added"]()
+assert(#applied_monitor_rules == 1 and applied_monitor_rules[1].disabled == true, "enabled clamshell as soon as external appeared")
+laptop.enabled = false
+timers[1].callback()
+assert(#applied_monitor_rules == 1, "startup timer became a no-op once clamshell was already active")
+
+-- Disconnecting external display waits 2s and aborts if reconnected or lid opened.
+timers = {}
+executed_commands = {}
+monitors = { laptop }
+event_handlers["monitor.removed"]()
+assert(#timers == 1 and timers[1].opts.timeout == 2000, "waited 2s before suspending after monitor removal")
+monitors = { laptop, external }
+event_handlers["monitor.added"]()
+timers[1].callback()
+assert(#executed_commands == 0, "aborted suspend when external monitor reappeared")
+
+timers = {}
+monitors = { laptop }
+event_handlers["monitor.removed"]()
+timers[1].callback()
+assert(
+	executed_commands[1] == "loginctl lock-session && systemctl suspend",
+	"suspended when lid remained closed with no external monitors"
+)
 
 io.open = original_io_open
 

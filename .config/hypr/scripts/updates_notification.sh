@@ -1,4 +1,9 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
 sleep 5
-checkupdates && notify-send -a Updates -i updates-notifier "System Updates" "$(checkupdates | wc -l | sed 's/^0$//')"
+updates=$(checkupdates) || exit 0
+count=$(printf '%s\n' "$updates" | grep -c .)
+if ((count > 0)); then
+	notify-send -a Updates -i updates-notifier "System Updates" "$count"
+fi
