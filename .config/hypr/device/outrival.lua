@@ -4,9 +4,9 @@ local work_external_dp_monitor = "desc:CSF DP"
 local work_external_hdmi_monitor = "desc:CSF HDMI"
 local home_external_monitor = "desc:Samsung Electric Company Odyssey G75F HNTL201148"
 
--- Workspaces 2-10 and Discord follow connected external displays dynamically
--- via modules.workspace_routing rather than freezing a monitor at config load.
-local routed_workspaces = { "discord" }
+-- Workspaces 2-10 follow connected external displays dynamically via
+-- modules.workspace_routing rather than freezing a monitor at config load.
+local routed_workspaces = {}
 for workspace = 2, 10 do
 	routed_workspaces[#routed_workspaces + 1] = tostring(workspace)
 end

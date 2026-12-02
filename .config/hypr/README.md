@@ -121,17 +121,28 @@ in the side columns while the third column remains full-height.
 
 ## Window Behavior and Desktop Theme
 
-Main work windows use the tiled layout. Floating rules center utilities and size them as percentages of the monitor:
+Main work windows use the tiled layout. Generic modal dialogs float and center at their natural dimensions with
+background dimming. Named floating utilities use clamped monitor-relative presets (computed from logical monitor
+dimensions on `window.open`, so they scale cleanly across laptop, ultrawide, and rotated vertical displays):
 
-| Window | Width | Height |
-| --- | ---: | ---: |
-| Modal dialogs, keyring prompts, 1Password Quick Access | 25% | 30% |
-| Settings, file choosers, image viewer, 1Password | 40% | 70% |
-| Screenshot editor | 70% | 80% |
+| Preset / Window | Width | Height | Clamped Bounds (px) |
+| --- | ---: | ---: | --- |
+| Keyring prompts, GPG pinentry (`prompt`) | 28% | 32% | `520–720 × 340–480` |
+| 1Password Quick Access (`quick_access`) | 38% | 48% | `760–1040 × 520–720` |
+| Settings, Seahorse, Firefox utilities (`utility`) | 40% | 70% | `880–1280 × 680–1050` |
+| File choosers, `termfilechooser` (`file_chooser`) | 55% | 70% | `1040–1500 × 720–1080` |
+| 1Password main vault (`vault`) | 60% | 78% | `1180–1650 × 800–1200` |
+| Image viewer `imv` (`viewer`) | 65% | 75% | `1100–1920 × 720–1280` |
+| Screenshot editor (`canvas`) | 70% | 80% | `1280–2400 × 800–1500` |
+| Spotify scratchpad (`spotify`) | 70% | 70% | `1200–2200 × 760–1400` |
+| Browser Picture-in-Picture (`pip`, pinned bottom-right) | 25% | 16:9 | `480–720` wide |
 
-Named scratchpads and the Operator retain their specialized behavior. Kitty and Ghostty inherit the shared corner
-style; XWayland windows inherit the Noctalia border colors. Size and placement rules apply when a window opens.
-Applications with fixed-size dialogs can retain their native dimensions.
+Secret prompts (`1Password`, keyring prompts, GPG pinentry, Seahorse) and Noctalia notifications set `no_screen_share`.
+Baseline rules suppress maximize requests globally and prevent invisible XWayland drag surfaces from stealing focus.
+Browser PiP windows stay pinned in the bottom-right corner, and Zoom/Slack popouts float on the active workspace without
+stealing focus. Named scratchpads and the Operator retain their specialized behavior. Kitty and Ghostty inherit the
+shared corner style; XWayland windows inherit the Noctalia border colors. Size and placement rules apply when a window
+opens.
 
 Noctalia generates GTK, Qt, Hyprland, and Kitty palettes. The GTK and Qt settings in these dotfiles select those
 palettes and Berkeley Mono Variable. Fontconfig also maps generic families and the older `Berkeley Mono` name to
@@ -336,8 +347,8 @@ then the home display, falling back to the laptop panel) rather than freezing `m
 workspace placement deliberately follows the lid and monitor state:
 
 - Without an external display, all workspaces stay on the laptop panel.
-- With an external display and the lid open, workspace 1 stays on the laptop panel while workspaces 2 through 10 (and
-  `discord`) route to the preferred external display.
+- With an external display and the lid open, workspace 1 stays on the laptop panel while workspaces 2 through 10 route
+  to the preferred external display.
 - Closing the lid with an external display disables the laptop panel, so workspace 1 migrates to the external display
   and all workspaces are external.
 - Reopening the lid restores the laptop panel and workspace 1; workspaces 2 through 10 remain external.

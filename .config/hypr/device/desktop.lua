@@ -28,11 +28,6 @@ return {
 			monitor = secondary_monitor,
 			default = true,
 		},
-		{
-			workspace = "name:discord",
-			default = false,
-			on_created_empty = "discord",
-		},
 	},
 
 	startup = {
