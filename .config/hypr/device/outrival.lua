@@ -12,10 +12,9 @@ for workspace = 2, 10 do
 end
 
 return {
-	light_effects = true,
 	config = {
-		decoration = {
-			blur = { variant = 0 }, -- Standard Kawase blur.
+		render = {
+			new_render_scheduling = true,
 		},
 	},
 	main_monitor = nil,
@@ -80,6 +79,19 @@ return {
 			name = "slack-no-auto-hdr",
 			match = { class = "^slack$" },
 			no_auto_hdr = true,
+		},
+		{
+			name = "outrival-operator",
+			match = { class = "^outrival-operator$" },
+			float = true,
+			center = true,
+			size = { "(monitor_w*0.6)", "(monitor_h*0.7)" },
+			border_size = 2,
+			border_color = "rgb(ff0000)",
+			no_blur = true,
+			no_initial_focus = true,
+			focus_on_activate = false,
+			suppress_event = "maximize",
 		},
 	},
 

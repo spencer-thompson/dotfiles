@@ -99,7 +99,7 @@ hl.config({
 		rounding_power = 4.0,
 		blur = {
 			enabled = true,
-			variant = 1, -- Frost.
+			variant = 0, -- Standard Kawase blur.
 			size = 8,
 			passes = 2,
 			ignore_opacity = true,
@@ -124,13 +124,13 @@ hl.config({
 		glow = {
 			enabled = true,
 			range = 14,
-			render_power = 2,
+			render_power = 3,
 			-- Fallback gradient; Noctalia's palette overrides it below.
 			color = {
-				colors = { "rgba(b6c7e973)", "rgba(cdbde973)" },
+				colors = { "rgba(b6c7e94d)", "rgba(cdbde94d)" },
 				angle = 0,
 			},
-			color_inactive = "rgba(00000088)",
+			color_inactive = "rgba(0000004d)",
 		},
 		active_opacity = 1.0,
 		inactive_opacity = 1.0,
@@ -195,12 +195,12 @@ if noctalia_ok then
 			glow = {
 				color = {
 					colors = {
-						with_alpha(noctalia.colors.primary, 0.45),
-						with_alpha(noctalia.colors.secondary, 0.45),
+						with_alpha(noctalia.colors.primary, 0.3),
+						with_alpha(noctalia.colors.secondary, 0.3),
 					},
 					angle = 0,
 				},
-				color_inactive = with_alpha(noctalia.colors.surface, 0.5),
+				color_inactive = with_alpha(noctalia.colors.surface, 0.3),
 			},
 		},
 		general = {

@@ -54,9 +54,7 @@ local function matching(rules, field, value)
 	return matches
 end
 
-local launcher = matching(layer_rules, "namespace", "^launcher$")
-assert(#launcher == 1, "anchored launcher layer rule")
-assert(launcher[1].blur and launcher[1].xray == false and launcher[1].dim_around, "kept all launcher effects")
+assert(#matching(layer_rules, "namespace", "^launcher$") == 0, "removed legacy launcher layer rule")
 
 local noctalia_layer = matching(layer_rules, "name", "noctalia")
 local noctalia_notifs = matching(layer_rules, "name", "noctalia-notifications")
@@ -151,8 +149,10 @@ assert(#matching(workspace_rules, "workspace", "name:discord") == 0, "removed th
 local discord = matching(window_rules, "class", "^discord$")
 assert(#discord == 1 and discord[1].no_initial_focus and discord[1].monitor == nil, "anchored Discord rule without workspace or monitor pinning")
 
-local operator = matching(window_rules, "class", "^outrival-operator$")
-assert(#operator == 1, "registered one OutRival Operator window rule")
+assert(#matching(window_rules, "class", "^outrival-operator$") == 0, "scoped OutRival Operator rule to the outrival device profile")
+local outrival_profile = require("device.outrival")
+local operator = matching(outrival_profile.window_rules, "class", "^outrival-operator$")
+assert(#operator == 1, "registered one OutRival Operator window rule on outrival")
 assert(operator[1].float and operator[1].no_initial_focus, "kept Operator floating without initial focus")
 assert(
 	operator[1].center

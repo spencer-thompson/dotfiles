@@ -170,9 +170,9 @@ a `login` keyring encrypted with the login password; Stow does not configure PAM
 Static border/glow colors, blur, shadows, and ordinary window/workspace animations remain unchanged. It does not
 change Do Not Disturb. Toggling while game mode is active selects the effects to restore after game mode ends.
 
-The `outrival` work laptop starts in light effects mode and uses standard Kawase blur instead of Frost, on every
-connected display. Other devices retain their existing defaults. Reloading the config restores the device default;
-the light effects toggle does not change the blur variant.
+All devices start in light effects mode and use standard Kawase blur by default. Set `light_effects = false` in a
+device profile to opt back into rotating angle loops and wobble at startup. Reloading the config restores the device
+default; the light effects toggle does not change the blur variant.
 
 ## Steam Gaming
 
@@ -394,7 +394,7 @@ Useful checks after editing:
 
 ```sh
 lua tests/binds.lua
-lua tests/binds.lua light
+lua tests/binds.lua full
 lua tests/exec.lua
 lua tests/gestures.lua
 lua tests/layouts.lua

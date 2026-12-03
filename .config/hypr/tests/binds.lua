@@ -8,7 +8,8 @@ local monitors = {}
 local dispatched = {}
 local active_window = nil
 local windows = {}
-local light_default = arg[1] == "light"
+local full_default = arg[1] == "full"
+local light_default = not full_default
 
 local config_values = {
 	["animations.enabled"] = true,
@@ -116,7 +117,8 @@ _G.hl = {
 }
 
 local looks = require("modules.looks")
-looks.setup({ light_effects = light_default })
+looks.setup(full_default and { light_effects = false } or {})
+assert(looks.light_effects_enabled() == light_default, "applied the default light-effects state")
 assert(config_values["decoration.wobble.enabled"] == not light_default, "applied the device's effects default")
 local binding_module = require("modules.binds")
 
@@ -313,6 +315,10 @@ assert(
 	"kept proportional 30% width on wide monitors"
 )
 
+assert(
+	binds["SUPER + E"] and binds["SUPER + E"].action.spec == "noctalia msg panel-toggle launcher /e",
+	"opened Noctalia's emoji picker with Super+E"
+)
 assert(
 	binds["SUPER + backslash"] and binds["SUPER + backslash"].action.spec == "mfact reset",
 	"registered layout column width reset bind"

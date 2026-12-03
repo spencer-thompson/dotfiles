@@ -218,11 +218,6 @@ local function apply_floating_preset(window)
 	end
 end
 
-local function layer(namespace, props)
-	props.match = { namespace = namespace }
-	hl.layer_rule(props)
-end
-
 local function window(class, props)
 	props.match = { class = class }
 	hl.window_rule(props)
@@ -304,12 +299,6 @@ function M.setup(opts)
 	floating("gpg-pinentry", {
 		class = "^(pinentry.*|org\\.gnupg\\.pinentry.*)$",
 	}, "prompt", { dim_around = true, stay_focused = true, no_screen_share = true })
-
-	layer("^launcher$", {
-		blur = true,
-		xray = false,
-		dim_around = true,
-	})
 
 	floating("appearance-settings", { class = "^nwg-look$" }, "utility")
 	floating("qt-settings", { class = "^qt[56]ct$" }, "utility")
@@ -454,20 +443,6 @@ function M.setup(opts)
 
 	window("^discord$", { no_initial_focus = true })
 	window("^chromium$", { no_initial_focus = true })
-
-	hl.window_rule({
-		name = "outrival-operator",
-		match = { class = "^outrival-operator$" },
-		float = true,
-		center = true,
-		size = { "(monitor_w*0.6)", "(monitor_h*0.7)" },
-		border_size = 2,
-		border_color = "rgb(ff0000)",
-		no_blur = true,
-		no_initial_focus = true,
-		focus_on_activate = false,
-		suppress_event = "maximize",
-	})
 
 	hl.layer_rule({
 		name = "noctalia",

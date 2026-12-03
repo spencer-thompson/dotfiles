@@ -1,5 +1,5 @@
 local M = {}
-local light_mode = false
+local light_mode = true
 local performance_mode = false
 local default_wobble = true
 
@@ -22,7 +22,7 @@ end
 
 function M.setup(device)
 	default_wobble = hl.get_config("decoration.wobble.enabled")
-	light_mode = device.light_effects == true
+	light_mode = device.light_effects ~= false
 	apply_effects()
 end
 

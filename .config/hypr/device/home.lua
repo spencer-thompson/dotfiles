@@ -4,11 +4,6 @@ local main_monitor = "desc:Samsung Electric Company Odyssey G75F HNTL201148"
 return {
 	main_monitor = main_monitor,
 	secondary_monitor = main_monitor,
-	config = {
-		render = {
-			new_render_scheduling = true,
-		},
-	},
 
 	monitors = {
 		{
