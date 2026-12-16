@@ -5,6 +5,7 @@ local executed_commands = {}
 local notifications = {}
 local angle_updates = {}
 local monitors = {}
+local applied_monitor_rules = {}
 local dispatched = {}
 local active_window = nil
 local windows = {}
@@ -98,6 +99,9 @@ _G.hl = {
 	end,
 	get_monitors = function()
 		return monitors
+	end,
+	monitor = function(rule)
+		applied_monitor_rules[#applied_monitor_rules + 1] = rule
 	end,
 	get_windows = function(filters)
 		assert(active_window, "expected an active window")
@@ -377,5 +381,78 @@ assert(angle_updates[#angle_updates].enabled == false, "game mode did not restar
 for _, command in ipairs(executed_commands) do
 	assert(not command:find("hyprctl reload", 1, true), "never reloaded Hyprland to restore performance settings")
 end
+
+-- Mirror toggle flips connected external monitors between mirror and extended mode.
+local monitors_module = require("modules.monitors")
+local mirror_toggle = assert(binds["SUPER + SHIFT + M"], "registered the external monitor mirror toggle").action
+local laptop_desc = "desc:Laptop"
+local projector_desc = "desc:Hisense Projector"
+local work_desc = "desc:Work Monitor"
+local test_device = {
+	laptop_monitor = laptop_desc,
+	monitors = {
+		{ output = laptop_desc, mode = "3840x2400@60", position = "0x0", scale = 1.5 },
+		{ output = work_desc, mode = "5120x2160@120", position = "-640x-2160", scale = 1 },
+		{ output = projector_desc, mode = "preferred", position = "auto", scale = 1, mirror = laptop_desc },
+	},
+}
+monitors_module.setup(test_device)
+
+local laptop = { name = "eDP-1", description = "Laptop", enabled = true, is_mirror = false, scale = 1.5 }
+local unknown_hdmi = { name = "HDMI-A-1", description = "Guest TV", enabled = true, is_mirror = false, scale = 1 }
+local work_dp = { name = "DP-1", description = "Work Monitor", enabled = true, is_mirror = false, scale = 1 }
+local projector = { name = "HDMI-A-1", description = "Hisense Projector", enabled = true, is_mirror = true, scale = 1 }
+
+-- No external monitor connected notifies and does nothing.
+applied_monitor_rules = {}
+monitors = { laptop }
+assert(mirror_toggle() == false, "returned false when no external monitor is connected")
+assert(#applied_monitor_rules == 0, "applied no monitor rules without an external display")
+assert(notifications[#notifications].text == "No external display connected", "notified when no external display is connected")
+
+-- Clamshell mode (disabled laptop panel) refuses to mirror onto a disabled output.
+applied_monitor_rules = {}
+monitors = { { name = "eDP-1", description = "Laptop", enabled = false }, work_dp }
+assert(mirror_toggle() == false, "refused to mirror when the laptop display is disabled")
+assert(#applied_monitor_rules == 0, "left monitors unchanged when laptop display is disabled")
+assert(notifications[#notifications].text:find("disabled", 1, true), "explained why mirroring was skipped")
+
+-- Extended unknown external display mirrors onto eDP-1, then toggles back to extend.
+applied_monitor_rules = {}
+monitors = { laptop, unknown_hdmi }
+assert(mirror_toggle() == true, "enabled mirroring for an extended unknown external display")
+assert(#applied_monitor_rules == 1, "applied one mirror rule")
+assert(applied_monitor_rules[1].output == "HDMI-A-1", "targeted the unknown external monitor")
+assert(applied_monitor_rules[1].mirror == "eDP-1", "mirrored onto the laptop monitor")
+assert(notifications[#notifications].text == "Mirroring eDP-1 to HDMI-A-1", "notified when mirroring enabled")
+
+applied_monitor_rules = {}
+unknown_hdmi.is_mirror = true
+assert(mirror_toggle() == false, "disabled mirroring when external display is already mirrored")
+assert(#applied_monitor_rules == 1, "applied one standalone rule")
+assert(applied_monitor_rules[1].output == "HDMI-A-1" and applied_monitor_rules[1].mirror == "", "cleared mirror flag to extend")
+assert(notifications[#notifications].text == "Extended display: HDMI-A-1", "notified when extended mode restored")
+
+-- Profile-configured monitor keeps its custom mode/position when toggling mirror and back.
+applied_monitor_rules = {}
+work_dp.is_mirror = false
+monitors = { laptop, work_dp }
+assert(mirror_toggle() == true, "mirrored a profile-configured external display")
+assert(applied_monitor_rules[1].output == work_desc, "used the profile selector")
+assert(applied_monitor_rules[1].mode == "5120x2160@120", "preserved the profile mode while mirroring")
+assert(applied_monitor_rules[1].mirror == "eDP-1", "set mirror source on the copied profile rule")
+assert(test_device.monitors[2].mirror == nil, "did not mutate the device monitor profile")
+
+applied_monitor_rules = {}
+work_dp.is_mirror = true
+assert(mirror_toggle() == false, "restored a profile-configured monitor to extended mode")
+assert(applied_monitor_rules[1].position == "-640x-2160" and applied_monitor_rules[1].mirror == "", "restored profile position and cleared mirror")
+
+-- Mirrored projector listed only in source.mirrors still toggles cleanly back to extended without mutating its default rule.
+applied_monitor_rules = {}
+monitors = { { name = "eDP-1", description = "Laptop", enabled = true, is_mirror = false, mirrors = { projector } } }
+assert(mirror_toggle() == false, "un-mirrored a monitor discovered through source.mirrors")
+assert(applied_monitor_rules[1].output == projector_desc and applied_monitor_rules[1].mirror == "", "cleared mirror flag on default-mirrored projector")
+assert(test_device.monitors[3].mirror == laptop_desc, "preserved the projector's default mirror rule in device config")
 
 print("bind tests passed")

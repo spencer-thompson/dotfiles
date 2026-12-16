@@ -2,6 +2,7 @@ local mod = "SUPER"
 local programs = require("modules.programs")
 local layouts = require("modules.layouts")
 local looks = require("modules.looks")
+local monitors = require("modules.monitors")
 
 local function bind(keys, dispatcher, desc, opts)
 	if type(desc) == "table" and opts == nil then
@@ -313,6 +314,7 @@ bind(mod .. " + C", float_and_center, "Float and center")
 bind("SHIFT + " .. mod .. " + C", tile_active_window, "Tile window")
 bind(mod .. " + SHIFT + G", toggle_performance_mode, "Toggle performance mode")
 bind(mod .. " + CTRL + G", looks.toggle_light_effects, "Toggle light effects mode")
+bind(mod .. " + SHIFT + M", monitors.toggle_mirror, "Toggle external monitor mirror")
 bind(mod .. " + G", hl.dsp.focus({ workspace = 10 }), "Steam workspace")
 bind("SHIFT + " .. mod .. " + R", hl.dsp.force_renderer_reload(), "Reload renderer")
 bind(mod .. " + F", hl.dsp.window.fullscreen(0), "Toggle fullscreen")

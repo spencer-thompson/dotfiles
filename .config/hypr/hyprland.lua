@@ -178,6 +178,7 @@ require("modules.layouts")
 
 local device = require("device")
 require("modules.looks").setup(device)
+require("modules.monitors").setup(device)
 
 require("modules.binds")
 require("modules.lid").setup(device)

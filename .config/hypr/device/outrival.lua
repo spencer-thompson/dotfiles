@@ -3,6 +3,7 @@ local laptop_monitor = "desc:Samsung Display Corp. 0x4165"
 local work_external_dp_monitor = "desc:CSF DP"
 local work_external_hdmi_monitor = "desc:CSF HDMI"
 local home_external_monitor = "desc:Samsung Electric Company Odyssey G75F HNTL201148"
+local projector_monitor = "desc:Hisense Electric Co. Ltd. HISENSE 0x676C626C"
 
 -- Workspaces 2-10 follow connected external displays dynamically via
 -- modules.workspace_routing rather than freezing a monitor at config load.
@@ -46,6 +47,13 @@ return {
 			position = "-640x-2160",
 			scale = 1,
 		},
+		{
+			output = projector_monitor,
+			mode = "preferred",
+			position = "auto",
+			scale = 1,
+			mirror = laptop_monitor,
+		},
 	},
 
 	devices = {
@@ -76,8 +84,8 @@ return {
 
 	window_rules = {
 		{
-			name = "slack-no-auto-hdr",
-			match = { class = "^slack$" },
+			name = "slack-chatgpt-no-auto-hdr",
+			match = { class = "^(slack|chatgpt)$" },
 			no_auto_hdr = true,
 		},
 		{

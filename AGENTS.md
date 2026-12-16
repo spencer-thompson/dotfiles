@@ -16,12 +16,6 @@ it also preserves `~/.agents` as a real directory rather than a symlink to the w
 - Keep credentials, machine-local state, generated caches, and temporary backups out of commits. Preserve unrelated
   machine-specific settings when changing shared configuration.
 
-## Environment diagnosis
-
-Before asking Spencer to log in again, distinguish invalid credentials from sandbox, keyring, network, or missing-tool
-access. Use the permitted recovery path when available; never assume sandbox escalation is supported or authorized.
-Report the actual access limitation when no permitted recovery is available.
-
 ## Validation and applying changes
 
 Use checks suited to the changed files: `shellcheck` and `shfmt` for shell, `rumdl` for Markdown, and the application's
