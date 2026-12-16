@@ -16,7 +16,6 @@ ricing-todo.md
 \.gitmodules
 
 (^|/)\.agents/NOTES\.md$
-^/\.local/bin/(claude|codex|hermes|posting)$
 
 # Generated caches and local scratch files
 (^|/)\.rumdl_cache(/|$)

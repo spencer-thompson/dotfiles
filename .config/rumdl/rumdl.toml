@@ -1,4 +1,5 @@
 [global]
+cache-dir = "~/.cache/rumdl"
 line-length = 120
 disable = ["MD041"]
 respect-gitignore = true

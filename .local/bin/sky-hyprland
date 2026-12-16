@@ -1,1 +1,2 @@
-/home/sthom/projects/sky-hyprland/target/release/sky-hyprland
+#!/usr/bin/env sh
+exec "$HOME/projects/sky-hyprland/target/release/sky-hyprland" "$@"

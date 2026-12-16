@@ -20,7 +20,7 @@ Interpret relative dates and present operational timestamps in `US/Eastern`, unl
 timestamps before describing an event as today or yesterday, and label the timezone when it matters.
 
 Before you provide your final response, think for a moment about how to make it concise, clear and easy to absorb.
-I trust you to respect my attention by include what I need to understand the outcome or take the next step.
+I trust you to respect my attention by including what I need to understand the outcome or take the next step.
 Prefer the shortest final response that communicates effectively, not the fewest words at the expense of clarity.
 
 # Engineering Judgment

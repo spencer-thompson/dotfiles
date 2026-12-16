@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Launch terminal Codex with the running ChatGPT app's browser connection."""
+
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+
+
+ACCESS_KEYS = (
+    "BROWSER_USE_ACCESS_EXECUTOR_ID",
+    "BROWSER_USE_ACCESS_PIPE_PATH",
+    "BROWSER_USE_ACCESS_VERIFYING_IDENTITY",
+)
+DESKTOP_REPL = Path("/usr/lib/chatgpt/resources/cua_node/bin/node_repl")
+
+
+def desktop_browser_environment():
+    candidates = {}
+    for process in Path("/proc").iterdir():
+        if not process.name.isdigit():
+            continue
+        try:
+            if process.stat().st_uid != os.getuid():
+                continue
+            if (process / "exe").resolve() != DESKTOP_REPL:
+                continue
+            environment = dict(
+                entry.split("=", 1)
+                for entry in (process / "environ").read_bytes().decode().split("\0")
+                if "=" in entry
+            )
+            values = {key: environment.get(key, "") for key in ACCESS_KEYS}
+            if not all(values.values()):
+                continue
+            identity = json.loads(values[ACCESS_KEYS[0]])
+            # The desktop's account identity retains its normal access checks.
+            # Its generic native-browser-plugin marker requires desktop thread registration.
+            if not isinstance(identity, list) or len(identity) != 3:
+                continue
+            pipe = Path(values[ACCESS_KEYS[1]])
+            if not pipe.is_socket() or pipe.stat().st_uid != os.getuid():
+                continue
+            candidates[tuple(values.values())] = values
+        except (OSError, UnicodeError, ValueError):
+            continue
+    if len(candidates) != 1:
+        detail = "No active" if not candidates else "More than one"
+        sys.exit(
+            f"{detail} desktop browser connection found. "
+            "Open a local Codex chat in ChatGPT and use @Chrome once, then retry."
+        )
+    return next(iter(candidates.values()))
+
+
+def main():
+    environment = desktop_browser_environment()
+    if sys.argv[1:] == ["--check"]:
+        print("Found one active desktop browser connection with all three access variables.")
+        return
+    if any(arg == "--remote" or arg.startswith("--remote=") for arg in sys.argv[1:]):
+        sys.exit("codex-browser needs a local process; --remote is not supported.")
+    executable = shutil.which("codex")
+    if executable is None:
+        sys.exit("codex is not on PATH.")
+    # A running shared daemon cannot inherit this invocation's environment.
+    os.execve(
+        executable,
+        [executable, "--no-daemon", *sys.argv[1:]],
+        {**os.environ, **environment},
+    )
+
+
+if __name__ == "__main__":
+    main()
