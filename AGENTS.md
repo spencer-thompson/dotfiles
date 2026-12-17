@@ -1,8 +1,8 @@
 # Dotfiles
 
 This repository is the source for configuration installed into `~` with GNU Stow. `install.sh` restows this directory;
-it also preserves `~/.agents` and `~/.local/bin` as real directories rather than symlinks to the whole repository
-directories.
+it also preserves `~/.agents`, `~/.gemini`, `~/.gemini/antigravity-cli`, and `~/.local/bin` as real directories rather
+than symlinks to the whole repository directories.
 
 ## Configuration ownership
 

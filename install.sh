@@ -24,6 +24,8 @@ ensure_real_dir() {
 }
 
 ensure_real_dir ".agents"
+ensure_real_dir ".gemini"
+ensure_real_dir ".gemini/antigravity-cli"
 ensure_real_dir ".local/bin"
 
 exec stow --restow --target="$HOME" .

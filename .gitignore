@@ -9,6 +9,8 @@ client_id.env
 .venv
 
 **/.rumdl_cache/
+**/__pycache__/
+*.py[co]
 
 .config/aichat/rags/*
 .config/yazi/flavors/
